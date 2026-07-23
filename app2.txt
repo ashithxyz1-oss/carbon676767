@@ -1,0 +1,83 @@
+import streamlit as st
+
+# Page configuration
+st.set_page_config(
+    page_title="EcoTrace - Carbon Footprint Calculator",
+    page_icon="🌱",
+    layout="centered"
+)
+
+st.title("🌱 EcoTrace - Carbon Footprint Calculator")
+st.write("Calculate your estimated annual carbon footprint ($CO_2e$) and get actionable reduction tips.")
+
+# Emission Factors (kg CO2e per unit)
+FACTORS = {
+    "car_per_km": 0.17,
+    "flight_per_hour": 90.0,
+    "electricity_per_kwh": 0.475,
+    "shopping_per_rupee": 0.5,
+    "diet": {
+        "Meat Heavy": 3300,
+        "Average Meat": 2500,
+        "Pescatarian": 1900,
+        "Vegetarian": 1700,
+        "Vegan": 1500,
+    },
+}
+
+# Input Form
+with st.form("calculator_form"):
+    st.subheader("🚗 Transportation")
+    car_km = st.number_input("Weekly Car Travel (km)", min_value=0.0, value=0.0)
+    flight_hours = st.number_input("Flight Hours per Year", min_value=0.0, value=0.0)
+
+    st.subheader("🏠 Home Energy")
+    electricity_kwh = st.number_input("Monthly Electricity Usage (kWh)", min_value=0.0, value=0.0)
+
+    st.subheader("🥗 Diet & Goods")
+    diet_type = st.selectbox("Primary Diet", list(FACTORS["diet"].keys()), index=1)
+    shopping_spend = st.number_input("Monthly Goods & Shopping Spend (₹)", min_value=0.0, value=0)
+
+    submitted = st.form_submit_button("Calculate Footprint")
+
+# Results Processing
+if submitted:
+    # Calculations
+    transport_co2 = (car_km * 52 * FACTORS["car_per_km"]) + (flight_hours * FACTORS["flight_per_hour"])
+    energy_co2 = (electricity_kwh * 12) * FACTORS["electricity_per_kwh"]
+    diet_co2 = FACTORS["diet"][diet_type]
+    shopping_co2 = (shopping_spend * 12) * FACTORS["shopping_per_rupee"]
+
+    total_kg = transport_co2 + energy_co2 + diet_co2 + shopping_co2
+    total_tonnes = total_kg / 1000
+
+    st.divider()
+
+    # Total Score Display
+    st.metric(label="Total Annual Carbon Footprint", value=f"{total_tonnes:.2f} Tonnes CO₂e")
+
+    # Category breakdown table
+    st.subheader("📊 Breakdown by Category")
+    col1, col2 = st.columns(2)
+    with col1:
+        st.write(f"**Transportation:** {transport_co2:.0f} kg CO₂")
+        st.write(f"**Home Energy:** {energy_co2:.0f} kg CO₂")
+    with col2:
+        st.write(f"**Diet:** {diet_co2:.0f} kg CO₂")
+        st.write(f"**Shopping/Goods:** {shopping_co2:.0f} kg CO₂")
+
+    # Tailored tips
+    st.subheader("💡 Tailored Reduction Tips")
+    if transport_co2 > 2000:
+        st.info("🚗 Consider carpooling, transit, or an EV—transportation is your highest emission driver.")
+    if energy_co2 > 1500:
+        st.info("⚡ Household energy emissions can be reduced with LED bulbs and smart thermostats.")
+    if diet_type in ["Meat Heavy", "Average Meat"]:
+        st.info("🥗 Swapping 1-2 meals a week to plant-based options significantly lowers diet emissions.")
+    if total_tonnes <= 3.0:
+        st.success("✨ Great job! Your emissions are near/below average targets.")
+
+to enter in vs terminal
+pip install streamlit
+streamlit run app.py
+python -m streamlit run app.py
